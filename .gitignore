@@ -1,0 +1,13 @@
+# SVN 폴더 무시 (필수)
+.svn/
+
+# 이클립스 설정 파일 (선택 - 팀원과 공유 안 할거면 무시)
+.classpath
+.project
+.settings/
+
+# 컴파일 결과물 무시 (필수)
+target/
+bin/
+classes/
+*.class
