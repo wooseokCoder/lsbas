@@ -1,13 +1,9 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
+<?xml version='1.0' encoding='UTF-8'?>
 <mapper namespace="com.wsc.common.board.Address">
 
-    <!-- ========================================================== -->
-    <!--   Oracle Paging Clause                                     -->
-    <!-- ========================================================== -->
+
+
+
     <sql id="pagingColumns">
         <if test="start == null or end == null">
             ,0 AS "rnum"
@@ -27,9 +23,9 @@
         <if test="start != null and end != null">
                                    ) Z1, (SELECT @rownum:=0 ) Z2
                            ) X
-                     WHERE RNUM <![CDATA[< ]]> #{end}
+                     WHERE RNUM &lt;  #{end}
                    ) X
-             WHERE RNUM <![CDATA[>= ]]> #{start}
+             WHERE RNUM &gt;=  #{start}
         </if>  
     </sql>
     <sql id="sortClause">
@@ -108,55 +104,27 @@
     </sql>
 
     <select id="search" resultType="record" parameterType="params">
-        <include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns" />
-               <include refid="pagingColumns" /><!-- PAGING -->
-          FROM SYS_BORD_ADDR A
-         WHERE <include refid="whereClause" />
-         ORDER 
-            BY <include refid="sortClause" /><!-- SORT -->
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_Address_search(#{bordGrup}, #{end}, #{gsSorts}, #{sort}, #{start}, #{sysId}, #{tgtUserId}, #{tgtUserName}, #{tgtUserRmk}, #{tgtVndrCode}, #{tgtVndrName}, #{userId})
     </select>
     <select id="searchCount" resultType="int" parameterType="params">
-        SELECT COUNT(1) 
-          FROM SYS_BORD_ADDR A
-         WHERE <include refid="whereClause" />
+        CALL sp_Address_searchCount(#{bordGrup}, #{sysId}, #{tgtUserId}, #{tgtUserName}, #{tgtUserRmk}, #{tgtVndrCode}, #{tgtVndrName}, #{userId})
     </select>
     <select id="select" resultType="record" parameterType="params">
-        SELECT <include refid="selectColumns" />
-          FROM SYS_BORD_ADDR A
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_GRUP   = #{bordGrup}
-           AND USER_ID     = #{userId}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Address_select(#{bordGrup}, #{sysId}, #{tgtUserId}, #{userId})
     </select>
     <insert id="insert" parameterType="params">
-        INSERT 
-          INTO SYS_BORD_ADDR 
-             ( <include refid="insertColumns-fields" /> )
-        VALUES
-             ( <include refid="insertColumns-values" /> )
+        CALL sp_Address_insert(#{bordGrup}, #{gsUserId}, #{sysId}, #{tgtUserId}, #{tgtUserName}, #{tgtUserRmk}, #{tgtVndrCode}, #{tgtVndrName}, #{userId})
     </insert>
     <update id="update" parameterType="params">
-        UPDATE SYS_BORD_ADDR
-           SET <include refid="updateColumns" />
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_GRUP   = #{bordGrup}
-           AND USER_ID     = #{userId}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Address_update(#{bordGrup}, #{gsUserId}, #{sysId}, #{tgtUserId}, #{tgtUserName}, #{tgtUserRmk}, #{tgtVndrCode}, #{tgtVndrName}, #{userId})
     </update>
     <delete id="delete" parameterType="params">
-        DELETE 
-          FROM SYS_BORD_ADDR
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_GRUP   = #{bordGrup}
-           AND USER_ID     = #{userId}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Address_delete(#{bordGrup}, #{sysId}, #{tgtUserId}, #{userId})
     </delete>
     
-    <!-- ========================================================== -->
-    <!--   Board Address Group Management                           -->
-    <!-- ========================================================== -->
+
+
+
     <sql id="selectColumns-group">
          SYS_ID        AS "sysId"
         ,BORD_GRUP     AS "bordGrup"
@@ -184,86 +152,32 @@
     </sql>
 
     <select id="searchGroup" resultType="record" parameterType="params">
-        <include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns-group" />
-               <include refid="pagingColumns" /><!-- PAGING -->
-          FROM SYS_BORD_GRUP A
-         WHERE <include refid="whereClause-group" />
-         ORDER 
-            BY <include refid="sortClause" /><!-- SORT -->
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_Address_searchGroup(#{bordGrup}, #{end}, #{gsSorts}, #{sort}, #{start}, #{sysId}, #{tgtGrupId}, #{tgtGrupName}, #{userId})
     </select>
     <select id="searchGroupCount" resultType="int" parameterType="params">
-        SELECT COUNT(1) 
-          FROM SYS_BORD_GRUP A
-         WHERE <include refid="whereClause-group" />
+        CALL sp_Address_searchGroupCount(#{bordGrup}, #{sysId}, #{tgtGrupId}, #{tgtGrupName}, #{userId})
     </select>
     <select id="selectGroup" resultType="record" parameterType="params">
-        SELECT <include refid="selectColumns-group" />
-          FROM SYS_BORD_GRUP A
-         WHERE SYS_ID      = #{sysId}
-           AND TGT_GRUP_ID = #{tgtGrupId}
+        CALL sp_Address_selectGroup(#{sysId}, #{tgtGrupId})
     </select>
-    <insert id="insertGroup" parameterType="params">
-        <selectKey resultType="string" keyProperty="tgtGrupId" order="BEFORE">
+    <insert id="insertGroup" parameterType="params"><selectKey resultType="string" keyProperty="tgtGrupId" order="BEFORE">
             SELECT CONCAT('G', LPAD(CAST(ifnull(SUBSTR(MAX(TGT_GRUP_ID),2,9),'0') AS UNSIGNED)+1, 9, '0') )
                 AS "tgtGrupId"
               FROM SYS_BORD_GRUP
         </selectKey>
-        INSERT 
-          INTO SYS_BORD_GRUP 
-             ( SYS_ID
-	         , BORD_GRUP
-	         , USER_ID
-	         , REGI_ID
-	         , REGI_DATE
-	         , CHNG_ID
-	         , CHNG_DATE
-	         , TGT_GRUP_ID
-	         , TGT_GRUP_NAME
-	    <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtGrupRmk )">
-	         , TGT_GRUP_RMK  
-	    </if>
-             )
-        VALUES
-             ( #{sysId}
-	         , #{bordGrup}
-	         , #{userId}
-	         , #{gsUserId}
-	         , NOW()
-	         , #{gsUserId}
-	         , NOW()
-	         , #{tgtGrupId}
-	         , #{tgtGrupName}
-		<if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtGrupRmk )">
-	         , #{tgtGrupRmk}  
-	    </if>
-             )
+        CALL sp_Address_insertGroup(#{bordGrup}, #{gsUserId}, #{sysId}, #{tgtGrupId}, #{tgtGrupName}, #{tgtGrupRmk}, #{userId})
     </insert>
     <update id="updateGroup" parameterType="params">
-        UPDATE SYS_BORD_GRUP
-           SET CHNG_ID       = #{gsUserId}
-	         , CHNG_DATE     = NOW()
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtGrupName)">
-	         , TGT_GRUP_NAME = #{tgtGrupName} 
-        </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtGrupRmk )">
-	         , TGT_GRUP_RMK  = #{tgtGrupRmk}  
-        </if>
-         WHERE SYS_ID      = #{sysId}
-           AND TGT_GRUP_ID = #{tgtGrupId}
+        CALL sp_Address_updateGroup(#{gsUserId}, #{sysId}, #{tgtGrupId}, #{tgtGrupName}, #{tgtGrupRmk})
     </update>
     <delete id="deleteGroup" parameterType="params">
-        DELETE 
-          FROM SYS_BORD_GRUP
-         WHERE SYS_ID      = #{sysId}
-           AND TGT_GRUP_ID = #{tgtGrupId}
+        CALL sp_Address_deleteGroup(#{sysId}, #{tgtGrupId})
     </delete>
 
 
-    <!-- ========================================================== -->
-    <!--   Board Address Group Item Management                      -->
-    <!-- ========================================================== -->
+
+
+
     <sql id="selectColumns-item">
          SYS_ID        AS "sysId"
         ,REGI_ID       AS "regiId"
@@ -280,88 +194,22 @@
     </sql>
 
     <select id="searchGroupItem" resultType="record" parameterType="params">
-        <include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns-item" />
-               <include refid="pagingColumns" /><!-- PAGING -->
-          FROM SYS_BORD_ITEM A
-         WHERE SYS_ID      = #{sysId}
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtGrupId)">
-           AND TGT_GRUP_ID = #{tgtGrupId} 
-        </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtUserId)">
-           AND TGT_USER_ID = #{tgtUserId} 
-        </if>
-         ORDER 
-            BY <include refid="sortClause" /><!-- SORT -->
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_Address_searchGroupItem(#{end}, #{gsSorts}, #{sort}, #{start}, #{sysId}, #{tgtGrupId}, #{tgtUserId})
     </select>
     <select id="searchGroupItemCount" resultType="int" parameterType="params">
-        SELECT COUNT(1) 
-          FROM SYS_BORD_ITEM A
-         WHERE SYS_ID      = #{sysId}
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtGrupId)">
-           AND TGT_GRUP_ID = #{tgtGrupId} 
-        </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtUserId)">
-           AND TGT_USER_ID = #{tgtUserId} 
-        </if>
+        CALL sp_Address_searchGroupItemCount(#{sysId}, #{tgtGrupId}, #{tgtUserId})
     </select>
     <select id="selectGroupItem" resultType="record" parameterType="params">
-        SELECT <include refid="selectColumns-item" />
-          FROM SYS_BORD_ITEM A
-         WHERE SYS_ID      = #{sysId}
-           AND TGT_GRUP_ID = #{tgtGrupId}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Address_selectGroupItem(#{sysId}, #{tgtGrupId}, #{tgtUserId})
     </select>
     <insert id="insertGroupItem" parameterType="params">
-        INSERT 
-          INTO SYS_BORD_ITEM 
-             ( SYS_ID
-	         , TGT_GRUP_ID
-	         , TGT_USER_ID
-	         , TGT_USER_NAME
-	        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtVndrCode)">, TGT_VNDR_CODE </if>
-	        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtVndrName)">, TGT_VNDR_NAME </if>
-	         , REGI_ID
-	         , REGI_DATE
-	         , CHNG_ID
-	         , CHNG_DATE
-             )
-        VALUES
-             ( #{sysId}
-	         , #{tgtGrupId}
-	         , #{tgtUserId}
-	         , #{tgtUserName}
-	        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtVndrCode)">, #{tgtVndrCode} </if>
-	        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtVndrName)">, #{tgtVndrName} </if>
-	         , #{gsUserId}
-	         , NOW()
-	         , #{gsUserId}
-	         , NOW()
-             )
+        CALL sp_Address_insertGroupItem(#{gsUserId}, #{sysId}, #{tgtGrupId}, #{tgtUserId}, #{tgtUserName}, #{tgtVndrCode}, #{tgtVndrName})
     </insert>
     <update id="updateGroupItem" parameterType="params">
-        UPDATE SYS_BORD_ITEM
-           SET CHNG_ID       = #{gsUserId}
-	         , CHNG_DATE     = NOW()
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtUserName)">
-	         , TGT_USER_NAME = #{tgtUserName} 
-        </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtVndrCode)">
-	         , TGT_VNDR_CODE = #{tgtVndrCode} 
-        </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(tgtVndrName)">
-	         , TGT_VNDR_NAME = #{tgtVndrName} 
-        </if>
-         WHERE SYS_ID      = #{sysId}
-           AND TGT_GRUP_ID = #{tgtGrupId}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Address_updateGroupItem(#{gsUserId}, #{sysId}, #{tgtGrupId}, #{tgtUserId}, #{tgtUserName}, #{tgtVndrCode}, #{tgtVndrName})
     </update>
     <delete id="deleteGroupItemAll" parameterType="params">
-        DELETE 
-          FROM SYS_BORD_ITEM
-         WHERE SYS_ID      = #{sysId}
-           AND TGT_GRUP_ID = #{tgtGrupId}
+        CALL sp_Address_deleteGroupItemAll(#{sysId}, #{tgtGrupId})
     </delete>
 
 </mapper>

@@ -1,13 +1,9 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
+<?xml version='1.0' encoding='UTF-8'?>
 <mapper namespace="com.wsc.common.board.Alter">
 
-    <!-- ========================================================== -->
-    <!--   Oracle Paging Clause                                     -->
-    <!-- ========================================================== -->
+
+
+
     <sql id="pagingColumns">
         <if test="start == null or end == null">
             ,0 AS "rnum"
@@ -27,9 +23,9 @@
         <if test="start != null and end != null">
                                    ) Z1, (SELECT @rownum:=0 ) Z2
                            ) X
-                     WHERE RNUM <![CDATA[< ]]> #{end}
+                     WHERE RNUM &lt;  #{end}
                    ) X
-             WHERE RNUM <![CDATA[>= ]]> #{start}
+             WHERE RNUM &gt;=  #{start}
         </if>  
     </sql>
     <sql id="sortClause">
@@ -152,7 +148,7 @@
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(bordBgn  )">AND BORD_BGN   = #{bordBgn}    </if>
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(bordEnd  )">AND BORD_END   = #{bordEnd}    </if>
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(openType )">AND OPEN_TYPE  = #{openType}   </if>
-        <!-- 검색조건,검색텍스트 입력시 -->
+
 	    <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(searchText) and @com.wsc.framework.utils.MybatisUtils@notEmpty(searchKey)">
 			<choose>
 	    		<when test="searchKey == 'S01'"> 
@@ -174,7 +170,7 @@
 	    		</otherwise>
 			</choose>
 	    </if>
-	    <!-- 답변게시판에서 트리검색시 사용 -->
+
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(bordPno)">
             AND BORD_PNO = #{bordPno}    
         </if>
@@ -182,8 +178,8 @@
             AND BORD_PNO IS NULL    
         </if>
         
-        <!-- 답변게시판(B04)의 경우 하위노드가 있는 경우 삭제글이 보임. -->
-        <if test='bordGrup == "B04"'>
+
+        <if test="bordGrup == &quot;B04&quot;">
         	AND (   (USE_FLAG = 'Y')
         	     OR (USE_FLAG = 'N' AND (SELECT COUNT(*) 
         	                               FROM SYS_BORD
@@ -191,88 +187,51 @@
         	                                AND BORD_PNO  = A.BORD_NO
         	                                AND BORD_GRUP = A.BORD_GRUP
         	                                AND USE_FLAG  = 'Y'
-        	                            ) <![CDATA[>]]> 0
+		                            ) &gt; 0
         	        
         	        )
         	    )
         </if>
-        <!-- 현재기준(todayYn = 'Y')인 경우 -->
-        <if test='todayYn == "Y"'>
+
+        <if test="todayYn == &quot;Y&quot;">
            AND DATE_FORMAT(NOW(),'%Y-%m-%d') BETWEEN BORD_BGN AND BORD_END
         </if>
     </sql>
 
     <select id="search" resultType="record" parameterType="params">
-        <include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns" />
-               <include refid="pagingColumns" /><!-- PAGING -->
-          FROM SYS_BORD A
-         WHERE <include refid="whereClause" />
-         ORDER 
-            BY <include refid="sortClause" /><!-- SORT -->
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_Alter_search(#{bordBgn}, #{bordEnd}, #{bordGrup}, #{bordPno}, #{bordText}, #{bordTitle}, #{bordType}, #{end}, #{gsSorts}, #{openType}, #{regiId}, #{searchKey}, #{searchText}, #{sort}, #{start}, #{sysId}, #{todayYn}, #{useFlag})
     </select>
     <select id="searchCount" resultType="int" parameterType="params">
-        SELECT COUNT(1) 
-          FROM SYS_BORD A
-         WHERE <include refid="whereClause" />
+        CALL sp_Alter_searchCount(#{bordBgn}, #{bordEnd}, #{bordGrup}, #{bordPno}, #{bordText}, #{bordTitle}, #{bordType}, #{openType}, #{regiId}, #{searchKey}, #{searchText}, #{sysId}, #{todayYn}, #{useFlag})
     </select>
     <select id="select" resultType="record" parameterType="params">
-        SELECT <include refid="selectColumns" />
-              ,BORD_TEXT  AS "bordText"
-          FROM SYS_BORD A
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
+        CALL sp_Alter_select(#{bordGrup}, #{bordNo}, #{sysId})
     </select>
-    <insert id="insert" parameterType="params">
-        <selectKey resultType="string" keyProperty="bordNo" order="BEFORE">
+    <insert id="insert" parameterType="params"><selectKey resultType="string" keyProperty="bordNo" order="BEFORE">
             SELECT CONCAT('B', LPAD(CAST(ifnull(SUBSTR(MAX(BORD_NO),2,9),'0') AS UNSIGNED)+1, 9, '0') )
                 AS "bordNo"
               FROM SYS_BORD
              WHERE SYS_ID    = #{sysId}
                AND BORD_GRUP = #{bordGrup}
         </selectKey>
-        INSERT 
-          INTO SYS_BORD 
-             ( <include refid="insertColumns-fields" /> )
-        VALUES
-             ( <include refid="insertColumns-values" /> )
+        CALL sp_Alter_insert(#{bordBgn}, #{bordEnd}, #{bordGrup}, #{bordNo}, #{bordPno}, #{bordText}, #{bordTitle}, #{bordType}, #{gsUserId}, #{openType}, #{sysId})
     </insert>
     <update id="update" parameterType="params">
-        UPDATE SYS_BORD
-           SET <include refid="updateColumns" />
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
+        CALL sp_Alter_update(#{bordBgn}, #{bordEnd}, #{bordGrup}, #{bordNo}, #{bordSeq}, #{bordText}, #{bordTitle}, #{bordType}, #{gsUserId}, #{openType}, #{readCnt}, #{sysId}, #{useFlag})
     </update>
     <delete id="delete" parameterType="params">
-        DELETE 
-          FROM SYS_BORD
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
+        CALL sp_Alter_delete(#{bordGrup}, #{bordNo}, #{sysId})
     </delete>
     <update id="updateReadCnt" parameterType="params">
-        UPDATE SYS_BORD
-           SET READ_CNT  = READ_CNT + 1
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
+        CALL sp_Alter_updateReadCnt(#{bordGrup}, #{bordNo}, #{sysId})
     </update>
     <update id="updateDisable" parameterType="params">
-        UPDATE SYS_BORD
-           SET CHNG_ID     = #{gsUserId}
-             , CHNG_DATE   = NOW()
-             , USE_FLAG    = 'N'
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_NO     = #{bordNo}
-           AND BORD_GRUP   = #{bordGrup}
+        CALL sp_Alter_updateDisable(#{bordGrup}, #{bordNo}, #{gsUserId}, #{sysId})
     </update>
 
-    <!-- ========================================================== -->
-    <!--   Board Target Management                                  -->
-    <!-- ========================================================== -->
+
+
+
     <sql id="selectColumns-target">
          A.SYS_ID        AS "sysId"
         ,A.BORD_NO       AS "bordNo"
@@ -320,144 +279,35 @@
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(vndrCode )">AND A.VNDR_CODE   = #{vndrCode}    </if>
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(vndrName )">AND A.VNDR_NAME   = #{vndrName}    </if>
         <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(saveIdx  )">AND A.SAVE_IDX    = #{saveIdx}     </if>
-        <if test='"R".equals(pageType)'> AND A.TGT_USER_ID = #{gsUserId} </if><!-- 받은메일함인 경우 -->
-	    <if test='"S".equals(pageType)'> AND A.REGI_ID     = #{gsUserId} </if><!-- 보낸메일함인 경우 -->
+        <if test="&quot;R&quot;.equals(pageType)"> AND A.TGT_USER_ID = #{gsUserId} </if>
+	    <if test="&quot;S&quot;.equals(pageType)"> AND A.REGI_ID     = #{gsUserId} </if>
     </sql>
 
     <select id="searchTarget" resultType="record" parameterType="params">
-        <include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns-target" />
-               <include refid="pagingColumns" /><!-- PAGING -->
-          FROM SYS_BORD_TGT  A
-         INNER JOIN
-               SYS_BORD      B
-            ON B.SYS_ID      = A.SYS_ID
-  	       AND B.BORD_NO     = A.BORD_NO
-   	       AND B.BORD_GRUP   = A.BORD_GRUP
-         WHERE <include refid="whereClause-target" />
-         ORDER 
-            BY 
-	  	<if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(gsSorts)">
-		  	<foreach item="sort" collection="gsSorts" open="" separator="," close="">
-		        ${sort}
-		  	</foreach>
-	  	</if>
-	  	<if test="@com.wsc.framework.utils.MybatisUtils@empty(gsSorts)">
-	  		   B.BORD_SEQ  ASC
-	  		  ,A.REGI_DATE DESC
-	  	</if>
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_Alter_searchTarget(#{bordGrup}, #{bordNo}, #{end}, #{gsSorts}, #{gsUserId}, #{saveIdx}, #{sort}, #{start}, #{sysId}, #{useFlag}, #{vndrCode}, #{vndrName})
     </select>
     <select id="searchTargetCount" resultType="int" parameterType="params">
-        SELECT COUNT(1) 
-          FROM SYS_BORD_TGT  A
-         INNER JOIN
-               SYS_BORD      B
-            ON B.SYS_ID      = A.SYS_ID
-  	       AND B.BORD_NO     = A.BORD_NO
-   	       AND B.BORD_GRUP   = A.BORD_GRUP
-         WHERE <include refid="whereClause-target" />
+        CALL sp_Alter_searchTargetCount(#{bordGrup}, #{bordNo}, #{gsUserId}, #{saveIdx}, #{sysId}, #{useFlag}, #{vndrCode}, #{vndrName})
     </select>
     <select id="selectTarget" resultType="record" parameterType="params">
-        SELECT <include refid="selectColumns-target" />
-              ,B.BORD_TEXT  AS "bordText"
-          FROM SYS_BORD_TGT  A
-         INNER JOIN
-               SYS_BORD      B
-            ON B.SYS_ID      = A.SYS_ID
-  	       AND B.BORD_NO     = A.BORD_NO
-   	       AND B.BORD_GRUP   = A.BORD_GRUP
-         WHERE A.SYS_ID      = #{sysId}
-           AND A.BORD_NO     = #{bordNo}
-           AND A.BORD_GRUP   = #{bordGrup}
-           AND A.TGT_USER_ID = #{tgtUserId}
-		<if test="useFlag != null">
-		   AND A.USE_FLAG    = #{useFlag}
-		</if>
+        CALL sp_Alter_selectTarget(#{bordGrup}, #{bordNo}, #{sysId}, #{tgtUserId}, #{useFlag})
     </select>
     <insert id="insertTarget" parameterType="params">
-        INSERT 
-          INTO SYS_BORD_TGT
-             ( SYS_ID
-	         , BORD_NO
-	         , BORD_GRUP
-	         , TGT_USER_ID
-	         , VNDR_CODE
-	         , VNDR_NAME
-	         , USE_FLAG
-	         , REGI_ID
-	         , REGI_DATE
-	         , CHNG_ID
-	         , CHNG_DATE
-	         , READ_DATE
-             )
-        SELECT #{sysId}
-             , #{bordNo}
-             , #{bordGrup}
-             , A.USER_ID
-             , A.DEPT_CODE
-             , ifnull(
-             		  A.DEPT_NAME, 
-                      fn_get_code_name('DEPT_CODE',A.DEPT_CODE, #{gsLang})               
-               )
-             , 'Y'
-             , #{gsUserId}
-             , NOW()
-             , #{gsUserId}
-             , NOW()
-		<if test='"Y".equals(readYn) ==  true'>, NOW() </if>
-		<if test='"Y".equals(readYn) == false'>, NULL    </if>
-          FROM SYS_USER A
-         WHERE A.SYS_ID  = #{sysId}
-	    <if test="targets == null">
-           AND A.USER_ID = #{gsUserId}
-	    </if>
-	    <if test="targets != null">
-           AND A.USER_ID IN
-		  	<foreach item="item" index="index" collection="targets" open="(" separator="," close=")">
-		        #{item}
-		  	</foreach>
-	    </if>
+        CALL sp_Alter_insertTarget(#{bordGrup}, #{bordNo}, #{gsLang}, #{gsUserId}, #{item}, #{sysId}, #{targets})
     </insert>
     
     <update id="updateTarget" parameterType="params">
-        UPDATE SYS_BORD_TGT
-           SET CHNG_ID     = #{gsUserId}
-             , CHNG_DATE   = NOW()
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(vndrCode )">, VNDR_CODE = #{vndrCode} </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(vndrName )">, VNDR_NAME = #{vndrName} </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(saveIdx  )">, SAVE_IDX  = #{saveIdx}  </if>
-        <if test="@com.wsc.framework.utils.MybatisUtils@notEmpty(useFlag  )">, USE_FLAG  = #{useFlag}  </if>
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_NO     = #{bordNo}
-           AND BORD_GRUP   = #{bordGrup}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Alter_updateTarget(#{bordGrup}, #{bordNo}, #{gsUserId}, #{saveIdx}, #{sysId}, #{tgtUserId}, #{useFlag}, #{vndrCode}, #{vndrName})
     </update>
     <update id="updateTargetDisable" parameterType="params">
-        UPDATE SYS_BORD_TGT
-           SET CHNG_ID     = #{gsUserId}
-             , CHNG_DATE   = NOW()
-             , USE_FLAG    = 'N'
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_NO     = #{bordNo}
-           AND BORD_GRUP   = #{bordGrup}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Alter_updateTargetDisable(#{bordGrup}, #{bordNo}, #{gsUserId}, #{sysId}, #{tgtUserId})
     </update>
     
     <delete id="deleteTargetAll" parameterType="params">
-        DELETE 
-          FROM SYS_BORD_TGT
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_NO     = #{bordNo}
-           AND BORD_GRUP   = #{bordGrup}
+        CALL sp_Alter_deleteTargetAll(#{bordGrup}, #{bordNo}, #{sysId})
     </delete>
     <update id="updateTargetRead" parameterType="params">
-        UPDATE SYS_BORD_TGT
-           SET READ_DATE   = NOW()
-         WHERE SYS_ID      = #{sysId}
-           AND BORD_NO     = #{bordNo}
-           AND BORD_GRUP   = #{bordGrup}
-           AND TGT_USER_ID = #{tgtUserId}
+        CALL sp_Alter_updateTargetRead(#{bordGrup}, #{bordNo}, #{sysId}, #{tgtUserId})
     </update>
 
 </mapper>

@@ -1,12 +1,8 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
+<?xml version='1.0' encoding='UTF-8'?>
 <mapper namespace="com.wsc.common.board.BankSearch">
 	<sql id="pagingColumns">
         <if test="start == null or end == null">
-				<!-- ,0 AS "rnum" -->
+
         </if>
     </sql>
     <sql id="pagingOpen">
@@ -23,9 +19,9 @@
         <if test="start != null and end != null">
                   ) Z1, (SELECT @rownum:=0 ) Z2
                            ) X
-                     WHERE RNUM <![CDATA[< ]]> #{end}
+                     WHERE RNUM &lt;  #{end}
                    ) X
-             WHERE RNUM <![CDATA[>= ]]> #{start} 
+             WHERE RNUM &gt;=  #{start}
          </if>  
     </sql>
      
@@ -73,19 +69,11 @@
     </sql>
 
     <select id="search" resultType="record" parameterType="params">
-   		<include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns" />
-        <include refid="pagingColumns" /><!-- PAGING -->
-        FROM   DEAL_MAST A
-        WHERE  <include refid="whereClause" /> 
-        ORDER BY A.DEAL_CODE ASC
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_BankSearch_search(#{DEAL_CODE}, #{end}, #{start}, #{sysId})
     </select>
     
     <select id="searchCount" resultType="int" parameterType="params">
-        SELECT COUNT(1)
-        FROM   DEAL_MAST A
-        WHERE  <include refid="whereClause" /> 
+        CALL sp_BankSearch_searchCount(#{DEAL_CODE}, #{sysId})
     </select>
 
 </mapper>

@@ -1,13 +1,9 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
+<?xml version='1.0' encoding='UTF-8'?>
 <mapper namespace="com.wsc.common.board.BoardManagement">
 
-    <!-- ========================================================== -->
-    <!--   Oracle Paging Clause                                     -->
-    <!-- ========================================================== -->
+
+
+
     <sql id="pagingColumns">
         <if test="start == null or end == null">
             ,0 AS "rnum"
@@ -27,9 +23,9 @@
         <if test="start != null and end != null">
                                    ) Z1, (SELECT @rownum:=0 ) Z2
                            ) X
-                     WHERE RNUM <![CDATA[< ]]> #{end}
+                     WHERE RNUM &lt;  #{end}
                    ) X
-             WHERE RNUM <![CDATA[>= ]]> #{start}
+             WHERE RNUM &gt;=  #{start}
         </if>  
     </sql>
     <sql id="sortClause">
@@ -140,53 +136,25 @@
     </sql>
 
     <select id="search" resultType="record" parameterType="params">
-        <include refid="pagingOpen"  /><!-- PAGING -->
-        SELECT <include refid="selectColumns" />
-               <include refid="pagingColumns" /><!-- PAGING -->
-          FROM SYS_BORD A
-         WHERE <include refid="whereClause" />
-         ORDER 
-            BY <include refid="sortClause" /><!-- SORT -->
-        <include refid="pagingClose" /><!-- PAGING -->
+        CALL sp_BoardManagement_search(#{bordBgn}, #{bordEnd}, #{bordText}, #{bordTitle}, #{bordType}, #{codeGrup}, #{end}, #{gsLang}, #{gsSorts}, #{openType}, #{regiId}, #{searchKey}, #{searchText}, #{sort}, #{start}, #{sysId}, #{useFlag})
     </select>
     <select id="searchCount" resultType="int" parameterType="params">
-        SELECT COUNT(1) 
-          FROM SYS_BORD A
-         WHERE <include refid="whereClause" />
+        CALL sp_BoardManagement_searchCount(#{bordBgn}, #{bordEnd}, #{bordText}, #{bordTitle}, #{bordType}, #{codeGrup}, #{openType}, #{regiId}, #{searchKey}, #{searchText}, #{sysId}, #{useFlag})
     </select>
     <select id="select" resultType="record" parameterType="params">
-        SELECT <include refid="selectColumns" />
-              ,BORD_TEXT  AS "bordText"
-          FROM SYS_BORD A
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
-           AND BORD_SEQ = #{boardSeq}
+        CALL sp_BoardManagement_select(#{boardSeq}, #{bordGrup}, #{bordNo}, #{gsLang}, #{sysId})
     </select>
     <insert id="insert" parameterType="params">
+        CALL sp_BoardManagement_insert()
     </insert>
     <update id="update" parameterType="params">
-        UPDATE SYS_BORD
-           SET <include refid="updateColumns" />
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
+        CALL sp_BoardManagement_update(#{bordGrup}, #{bordNo}, #{bordSeq}, #{sysId})
     </update>
     <delete id="delete" parameterType="params">
-        DELETE 
-          FROM SYS_BORD
-         WHERE SYS_ID    = #{sysId}
-           AND BORD_NO   = #{bordNo}
-           AND BORD_GRUP = #{bordGrup}
+        CALL sp_BoardManagement_delete(#{bordGrup}, #{bordNo}, #{sysId})
     </delete>
 	<select id="getBordTypeCode" resultType="record" parameterType="params">
-		SELECT CODE_CD AS "codeCd"
-		     , CODE_NAME AS "codeName"
-		  FROM SYS_CODE
-		 WHERE SYS_ID=#{sysId}
-		   AND CODE_GRUP = 'BORD_GRUP'
-		   AND USE_FLAG = 'Y'
-		 ORDER BY SORT_SEQ ASC
-	</select>
+        CALL sp_BoardManagement_getBordTypeCode(#{sysId})
+    </select>
 
 </mapper>
